@@ -1,43 +1,145 @@
+
 <!DOCTYPE html>
-
 <html lang="ru">
-
 <head>
-
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
 <title>IMPERIUM X</title>
-
 <style>
-
 *{box-sizing:border-box}
-
 body{
-
  background:#101014;
-
  color:white;
-
  font-family:Arial,sans-serif;
-
  margin:0;padding:20px;
+}
+main{max-width:500px;margin:auto}
+h1{text-align:center;color:#d4af37;letter-spacing:4px}
+.subtitle{text-align:center;color:#999;font-size:13px}
+.panel{
+ background:#1c1c22;
+ border:1px solid #554525;
+ border-radius:18px;
+ padding:20px;margin:18px 0;
+}
+.balance{font-size:36px;color:#d4af37;font-weight:bold}
+.muted{color:#aaa;font-size:13px}
+button{
+ background:#d4af37;color:#111;
+ border:0;border-radius:10px;
+ padding:14px;font-weight:bold;
+ width:100%;cursor:pointer;
+}
+button:disabled{opacity:.35}
+.business{
+ background:#1c1c22;
+ border-radius:14px;padding:15px;
+ margin:12px 0;
+}
+.business h3{margin:0 0 10px}
+.business p{color:#aaa;font-size:14px}
+.income{color:#64d99b}
+</style>
+</head>
+<body>
+<main>
+<h1>IMPERIUM X</h1>
+<p class="subtitle">ТВОЙ КАПИТАЛ. ТВОЯ ИМПЕРИЯ.</p>
 
+<div class="panel">
+<div id="level"></div>
+<p class="muted">Твой капитал</p>
+<div class="balance" id="money"></div>
+<p class="income" id="income"></p>
+<p id="day"></p>
+<button onclick="nextDay()">Следующий день</button>
+</div>
+
+<h2>🏢 Бизнес</h2>
+<div id="businesses"></div>
+
+<p class="subtitle">IMPERIUM X • VERSION 0.1</p>
+</main>
+
+<script>
+const businesses=[
+ {name:"☕ Кофейня",price:1000,profit:50},
+ {name:"🏪 Минимаркет",price:10000,profit:650},
+ {name:"🚘 Автомойка",price:50000,profit:3500},
+ {name:"🏬 Торговый центр",price:250000,profit:20000},
+ {name:"🏭 Завод",price:1000000,profit:100000},
+ {name:"🏙 Бизнес-центр",price:5000000,profit:600000}
+];
+
+let state={
+ money:5000,
+ day:1,
+ owned:[0,0,0,0,0,0]
+};
+
+try{
+ const saved=localStorage.getItem("imperiumX");
+ if(saved)state=JSON.parse(saved);
+}catch(e){}
+
+function format(n){
+ return n.toLocaleString("ru-RU")+" ₽";
 }
 
-main{max-width:500px;margin:auto}
+function income(){
+ return businesses.reduce(
+ (sum,b,i)=>sum+b.profit*state.owned[i],100
+ );
+}
 
-h1{text-align:center;color:#d4af37;letter-spacing:4px}
+function buy(i){
+ if(state.money>=businesses[i].price){
+ state.money-=businesses[i].price;
+ state.owned[i]++;
+ render();
+ }
+}
 
-.subtitle{text-align:center;color:#999;font-size:13px}
+function nextDay(){
+ state.money+=income();
+ state.day++;
+ render();
+}
 
-.panel{
+function render(){
+ let assets=businesses.reduce(
+ (sum,b,i)=>sum+b.price*state.owned[i],0
+ );
+ let capital=assets+state.money;
+ let rank="Начинающий предприниматель";
+ if(capital>=50000)rank="Бизнесмен";
+ if(capital>=1000000)rank="Миллионер";
+ if(capital>=10000000)rank="Магнат";
+ if(capital>=1000000000)rank="Миллиардер";
 
- background:#1c1c22;
+ document.getElementById("level").textContent=rank;
+ document.getElementById("money").textContent=format(state.money);
+ document.getElementById("income").textContent="Доход: +"+format(income())+" / день";
+ document.getElementById("day").textContent="День "+state.day;
 
- border:1px solid #554525;
+ document.getElementById("businesses").innerHTML=
+ businesses.map((b,i)=>`
+ <div class="business">
+ <h3>${b.name}</h3>
+ <p>Стоимость: ${format(b.price)}</p>
+ <p class="income">Доход: +${format(b.profit)} / день</p>
+ <p>В собственности: ${state.owned[i]}</p>
+ <button onclick="buy(${i})"
+ ${state.money<b.price?"disabled":""}>
+ Купить предприятие
+ </button>
+ </div>`).join("");
 
- border-radius:18px;
-
- padding:20px;margin:18px 0;
+ try{
+ localStorage.setItem("imperiumX",JSON.stringify(state));
+ }catch(e){}
+}
+render();
+</script>
+</body>
+</html>
